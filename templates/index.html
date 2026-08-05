@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153d2e">
+  <title>MizuMori | 土壌水分観測機</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark"><i></i></span>
+      <span>MizuMori<small>SOIL OBSERVATORY</small></span>
+    </a>
+    <div class="system-state"><span></span> 1時間ごとに観測・最大720件</div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="plant-sidebar panel">
+      <div class="sidebar-head">
+        <div><p class="eyebrow">MY PLANTS</p><h2>観葉植物</h2></div>
+        <button id="openAddButton" class="icon-button" aria-label="植物を追加">＋</button>
+      </div>
+      <div id="plantList" class="plant-list"></div>
+      <button id="undoButton" class="undo-button hidden"><span>↶</span><b id="undoName"></b>を元に戻す</button>
+      <div class="sensor-note">
+        <span class="sensor-drawing">⌁</span>
+        <div><b>想定センサー</b><p>Capacitive Soil Moisture Sensor v1.2</p></div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div id="noPlants" class="no-plants panel hidden">
+        <div class="empty-art">♧</div>
+        <p class="eyebrow">NO PLANTS YET</p>
+        <h1>観測する植物を<br>追加しましょう</h1>
+        <p>名前を付けるだけで、新しい土壌水分の記録を始められます。</p>
+        <button class="primary-button" data-open-add>最初の植物を追加</button>
+      </div>
+
+      <div id="dashboard" class="hidden">
+        <header class="plant-header">
+          <div>
+            <p class="eyebrow">CURRENT PLANT</p>
+            <h1 id="plantName">—</h1>
+            <p id="plantMeta" class="plant-meta">ハンギング · 水やりライン 20%</p>
+          </div>
+          <div class="header-actions">
+            <span id="lastObserved" class="last-observed">未計測</span>
+            <button id="settingsButton" class="settings-button">観測設定</button>
+            <button id="deleteButton" class="delete-button">植物を削除</button>
+          </div>
+        </header>
+
+        <div class="overview-grid">
+          <article id="conditionCard" class="condition-card panel">
+            <div class="condition-copy">
+              <p class="eyebrow">SOIL CONDITION</p>
+              <span id="conditionBadge" class="condition-badge">未計測</span>
+              <h2 id="conditionTitle">観測データがありません</h2>
+              <p id="conditionText">疑似データを挿入するか、センサー値を記録してください。</p>
+            </div>
+            <div id="moistureGauge" class="moisture-gauge">
+              <div><b id="currentMoisture">--</b><small>%</small><span>土壌水分</span></div>
+            </div>
+          </article>
+
+          <article class="next-card panel">
+            <p class="eyebrow">NEXT WATERING</p>
+            <div class="calendar-icon"><span></span></div>
+            <strong id="nextWatering">予測待ち</strong>
+            <p id="nextWateringSub">観測後に表示されます</p>
+          </article>
+
+          <article class="count-card panel">
+            <p class="eyebrow">DATA STORAGE</p>
+            <strong><b id="readingCount">0</b><small> / 720</small></strong>
+            <div class="storage-bar"><i id="storageMeter"></i></div>
+            <p>1時間ごとの実測記録</p>
+          </article>
+        </div>
+
+        <article class="chart-card panel">
+          <div class="chart-header">
+            <div>
+              <p class="eyebrow">MOISTURE TIMELINE</p>
+              <h2>土壌水分の記録と予測</h2>
+            </div>
+            <div class="legend">
+              <span><i class="actual-dot"></i>実測（過去720時間）</span>
+              <span><i class="forecast-dot"></i>予測（将来360時間）</span>
+              <span><i class="limit-dot"></i><b id="thresholdLegend">水やりライン 20%</b></span>
+            </div>
+          </div>
+          <div id="chartEmpty" class="chart-empty">
+            <span>⌁</span><b>まだグラフに表示するデータがありません</b>
+            <small>下の「疑似データを挿入」で720時間分をすぐに試せます</small>
+          </div>
+          <div id="chart" class="chart hidden" role="img" aria-label="土壌水分の実測値と予測値のグラフ"></div>
+        </article>
+
+        <section class="operation-section">
+          <div class="section-title">
+            <div><p class="eyebrow">DEMO CONTROLS</p><h2>観測機の代替操作</h2></div>
+            <p>同じ時間内の操作は、最新値として上書きされます。</p>
+          </div>
+          <div class="operation-grid">
+            <article class="water-card operation-card">
+              <span class="operation-number">01</span>
+              <div class="drop-icon">●</div>
+              <h3>水をあげる</h3>
+              <p>十分に水を与えた状態として、センサー値を100%で記録します。</p>
+              <button id="waterButton" class="water-button">水やりを記録 <span>＋100%</span></button>
+            </article>
+
+            <article class="sensor-card operation-card">
+              <span class="operation-number">02</span>
+              <h3>センサー値を入力</h3>
+              <p>実機の代わりに、現在の土壌水分を1件記録します。</p>
+              <form id="sensorForm">
+                <div class="range-value"><output id="moistureOutput">45</output><small>%</small></div>
+                <input id="moistureInput" name="moisture" type="range" min="0" max="100" step="1" value="45">
+                <div class="range-labels"><span>DRY</span><span>WET</span></div>
+                <button class="outline-button" type="submit">この値を記録</button>
+              </form>
+            </article>
+
+            <article class="demo-card operation-card">
+              <span class="operation-number">03</span>
+              <div class="wave-icon">⌁</div>
+              <h3>疑似データを挿入</h3>
+              <p>乾燥の傾きを指定して、過去720時間分を生成します。</p>
+              <label class="demo-slope">
+                <span>100% → 水やりラインまで</span>
+                <b><output id="demoDaysOutput">14</output>日</b>
+                <input id="demoDaysInput" type="range" min="5" max="30" step="1" value="14">
+                <small id="demoRate">−0.238% / 時間</small>
+              </label>
+              <button id="demoButton" class="outline-button">720件を生成</button>
+            </article>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="addDialog">
+    <form id="addPlantForm" method="dialog">
+      <button type="button" class="dialog-close" aria-label="閉じる">×</button>
+      <p class="eyebrow">ADD A PLANT</p>
+      <h2>観測する植物を追加</h2>
+      <p>あとから削除したり、削除を取り消したりできます。</p>
+      <label>植物の名前
+        <input id="plantNameInput" name="name" maxlength="40" placeholder="例：パキラ" autocomplete="off" required>
+      </label>
+      <p id="addError" class="form-error"></p>
+      <button class="primary-button full" type="submit">追加して観測を始める</button>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form id="settingsForm" method="dialog">
+      <button type="button" class="dialog-close settings-close" aria-label="閉じる">×</button>
+      <p class="eyebrow">OBSERVATION SETTINGS</p>
+      <h2><span id="settingsPlantName"></span>の観測設定</h2>
+      <p>表示と、普段の水分予測に使用する設定を変更します。</p>
+
+      <label class="settings-name-field">植物の名前
+        <input id="settingsNameInput" maxlength="40" autocomplete="off" required>
+      </label>
+
+      <fieldset class="icon-options">
+        <legend>植物アイコン</legend>
+        <label><input type="radio" name="plantIcon" value="♧"><span>♧</span></label>
+        <label><input type="radio" name="plantIcon" value="♤"><span>♤</span></label>
+        <label><input type="radio" name="plantIcon" value="⌇"><span>⌇</span></label>
+        <label><input type="radio" name="plantIcon" value="❧"><span>❧</span></label>
+        <label><input type="radio" name="plantIcon" value="✿"><span>✿</span></label>
+        <label><input type="radio" name="plantIcon" value="♢"><span>♢</span></label>
+      </fieldset>
+
+      <fieldset class="pot-options">
+        <legend>鉢の種類</legend>
+        <label>
+          <input type="radio" name="potType" value="LARGE">
+          <span><b>大</b><small>乾きにくい<br>20%まで約19日</small></span>
+        </label>
+        <label>
+          <input type="radio" name="potType" value="HANGING">
+          <span><b>ハンギング</b><small>基準の乾き方<br>20%まで約14日</small></span>
+        </label>
+        <label>
+          <input type="radio" name="potType" value="SMALL">
+          <span><b>小</b><small>乾きやすい<br>20%まで約10日</small></span>
+        </label>
+      </fieldset>
+
+      <label class="threshold-field">水やりライン
+        <span><output id="thresholdOutput">20</output>% 以下</span>
+        <input id="thresholdInput" name="threshold" type="range" min="5" max="50" step="1" value="20">
+      </label>
+      <p class="setting-hint">モンステラの目安として、ハンギング鉢・20%に設定しています。</p>
+      <p id="settingsError" class="form-error"></p>
+      <button class="primary-button full" type="submit">設定を保存して予測を更新</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <footer><span>MizuMori / Capacitive Soil Moisture Sensor Demo</span><span>Java 21 + Docker</span></footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
