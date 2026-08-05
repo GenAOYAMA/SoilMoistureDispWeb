@@ -1,5 +1,18 @@
 const $ = (selector) => document.querySelector(selector);
 
+const PLANT_ICON_SVG = {
+  HOYA: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28C15 19 17 10 24 5"/><path d="M19 14c-6 1-7-5-2-7 5-1 6 4 2 7Zm-3 7c-6 2-8-4-3-7 5-2 7 3 3 7Z"/><circle cx="25" cy="5" r="2"/><circle cx="28" cy="7" r="2"/><circle cx="24" cy="9" r="2"/></svg>`,
+  EVERFRESH: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V6M16 12 7 7M16 16l10-6M16 21 6 16M16 24l10-7"/><path d="M8 7 5 4m5 4 1-4m14 6 3-3m-5 5-1-4M7 16l-3-3m5 4 1-4m15 4 3-3m-5 5-1-4"/></svg>`,
+  TABLE_PALM: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V12M16 13C12 5 5 5 3 7c7 0 10 4 13 8M16 13C20 5 27 5 29 7c-7 0-10 4-13 8M16 12C14 5 16 2 17 2c3 5 2 9-1 13M16 16c-5-5-10-4-12-2 5 1 8 3 12 5m0-3c5-5 10-4 12-2-5 1-8 3-12 5"/></svg>`,
+  SANSEVIERIA: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 27C6 17 8 7 11 3c3 8 2 16 1 24m2 0c-1-13 2-21 5-25 2 10-1 18-2 25m2 0c1-9 5-15 8-17 0 8-3 13-5 17M7 27h18l-2 4H9Z"/></svg>`,
+};
+
+function renderPlantIcon(target, icon) {
+  target.replaceChildren();
+  if (PLANT_ICON_SVG[icon]) target.innerHTML = PLANT_ICON_SVG[icon];
+  else target.textContent = icon;
+}
+
 const state = {
   plants: [],
   deleted: [],
@@ -54,7 +67,7 @@ function renderPlants() {
     button.type = "button";
     const avatar = document.createElement("span");
     avatar.className = "plant-avatar";
-    avatar.textContent = plant.icon;
+    renderPlantIcon(avatar, plant.icon);
     const copy = document.createElement("span");
     const name = document.createElement("b");
     name.textContent = plant.name;
@@ -114,7 +127,7 @@ function renderDashboard() {
   const plant = state.plants.find((item) => item.id === state.selectedId);
   if (!plant || !state.readings) return;
   $("#plantName").textContent = plant.name;
-  $("#plantMeta").textContent = `${plant.potLabel} · 水やりライン ${plant.wateringThreshold}%`;
+  $("#plantMeta").textContent = `${plant.dryingDays}日で乾燥 · 水やりライン ${plant.wateringThreshold}%`;
   $("#lastObserved").textContent = relativeObserved(plant.lastRecordedAt);
   const current = state.readings.estimatedNow ?? plant.currentMoisture;
   const threshold = state.readings.threshold;
@@ -125,11 +138,16 @@ function renderDashboard() {
   $("#conditionCard").classList.toggle("needs-water", current != null && current <= threshold);
   $("#currentMoisture").textContent = current == null ? "--" : Math.round(current);
   $("#moistureGauge").style.setProperty("--value", current ?? 0);
-  $("#readingCount").textContent = state.readings.actual.length;
-  $("#storageMeter").style.width = `${state.readings.actual.length / 720 * 100}%`;
+  if (state.readings.lastWateredAt) {
+    $("#lastWateredDate").textContent = formatDate(state.readings.lastWateredAt);
+    const days = state.readings.daysSinceWatering;
+    $("#daysSinceWatering").textContent = days === 0 ? "今日、水やりしました" : `${days}日経過`;
+  } else {
+    $("#lastWateredDate").textContent = "記録なし";
+    $("#daysSinceWatering").textContent = "水やり操作後に表示";
+  }
   $("#thresholdLegend").textContent = `水やりライン ${threshold}%`;
-  const defaultDays = plant.potType === "LARGE" ? 19 : plant.potType === "SMALL" ? 10 : 14;
-  const demoDays = state.demoDaysByPlant[plant.id] ?? defaultDays;
+  const demoDays = state.demoDaysByPlant[plant.id] ?? plant.dryingDays;
   state.demoDaysByPlant[plant.id] = demoDays;
   updateDemoSlope(demoDays, threshold);
   if (state.readings.nextWateringAt) {
@@ -209,6 +227,7 @@ function openAddDialog() {
 }
 
 $("#openAddButton").addEventListener("click", openAddDialog);
+document.querySelectorAll("[data-plant-icon]").forEach((element) => renderPlantIcon(element, element.dataset.plantIcon));
 document.querySelectorAll("[data-open-add]").forEach((button) => button.addEventListener("click", openAddDialog));
 $(".dialog-close").addEventListener("click", () => $("#addDialog").close());
 $("#addPlantForm").addEventListener("submit", async (event) => {
@@ -229,8 +248,8 @@ $("#settingsButton").addEventListener("click", () => {
   $("#settingsNameInput").value = plant.name;
   $("#thresholdInput").value = plant.wateringThreshold;
   $("#thresholdOutput").value = plant.wateringThreshold;
-  const potOption = document.querySelector(`input[name="potType"][value="${plant.potType}"]`);
-  if (potOption) potOption.checked = true;
+  $("#forecastDaysInput").value = plant.dryingDays;
+  $("#forecastDaysOutput").value = plant.dryingDays;
   const iconOption = document.querySelector(`input[name="plantIcon"][value="${plant.icon}"]`);
   if (iconOption) iconOption.checked = true;
   $("#settingsError").textContent = "";
@@ -238,10 +257,10 @@ $("#settingsButton").addEventListener("click", () => {
 });
 $(".settings-close").addEventListener("click", () => $("#settingsDialog").close());
 $("#thresholdInput").addEventListener("input", (event) => { $("#thresholdOutput").value = event.target.value; });
+$("#forecastDaysInput").addEventListener("input", (event) => { $("#forecastDaysOutput").value = event.target.value; });
 $("#settingsForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const plant = selectedPlant();
-  const potType = document.querySelector('input[name="potType"]:checked')?.value;
   const icon = document.querySelector('input[name="plantIcon"]:checked')?.value;
   const name = $("#settingsNameInput").value.trim();
   const button = event.currentTarget.querySelector("button[type=submit]");
@@ -249,9 +268,10 @@ $("#settingsForm").addEventListener("submit", async (event) => {
   try {
     await api(`/api/plants/${plant.id}/settings`, {
       method: "POST",
-      body: encodeForm({ name, icon, threshold: $("#thresholdInput").value, potType }),
+      body: encodeForm({ name, icon, threshold: $("#thresholdInput").value, dryingDays: $("#forecastDaysInput").value }),
     });
     $("#settingsDialog").close();
+    delete state.demoDaysByPlant[plant.id];
     await refreshAfterMutation("観測設定と予測を更新しました");
   } catch (error) { $("#settingsError").textContent = error.message; }
   finally { button.disabled = false; }

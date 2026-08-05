@@ -47,7 +47,7 @@
           <div>
             <p class="eyebrow">CURRENT PLANT</p>
             <h1 id="plantName">—</h1>
-            <p id="plantMeta" class="plant-meta">ハンギング · 水やりライン 20%</p>
+            <p id="plantMeta" class="plant-meta">14日で乾燥 · 水やりライン 20%</p>
           </div>
           <div class="header-actions">
             <span id="lastObserved" class="last-observed">未計測</span>
@@ -76,11 +76,11 @@
             <p id="nextWateringSub">観測後に表示されます</p>
           </article>
 
-          <article class="count-card panel">
-            <p class="eyebrow">DATA STORAGE</p>
-            <strong><b id="readingCount">0</b><small> / 720</small></strong>
-            <div class="storage-bar"><i id="storageMeter"></i></div>
-            <p>1時間ごとの実測記録</p>
+          <article class="last-water-card panel">
+            <p class="eyebrow">LAST WATERING</p>
+            <div class="watering-history-icon">●<i></i></div>
+            <strong id="lastWateredDate">記録なし</strong>
+            <p id="daysSinceWatering">水やり操作後に表示</p>
           </article>
         </div>
 
@@ -174,7 +174,7 @@
       </label>
 
       <fieldset class="icon-options">
-        <legend>植物アイコン</legend>
+        <legend>シンプルアイコン</legend>
         <label><input type="radio" name="plantIcon" value="♧"><span>♧</span></label>
         <label><input type="radio" name="plantIcon" value="♤"><span>♤</span></label>
         <label><input type="radio" name="plantIcon" value="⌇"><span>⌇</span></label>
@@ -183,27 +183,25 @@
         <label><input type="radio" name="plantIcon" value="♢"><span>♢</span></label>
       </fieldset>
 
-      <fieldset class="pot-options">
-        <legend>鉢の種類</legend>
-        <label>
-          <input type="radio" name="potType" value="LARGE">
-          <span><b>大</b><small>乾きにくい<br>20%まで約19日</small></span>
-        </label>
-        <label>
-          <input type="radio" name="potType" value="HANGING">
-          <span><b>ハンギング</b><small>基準の乾き方<br>20%まで約14日</small></span>
-        </label>
-        <label>
-          <input type="radio" name="potType" value="SMALL">
-          <span><b>小</b><small>乾きやすい<br>20%まで約10日</small></span>
-        </label>
+      <fieldset class="species-icon-options">
+        <legend>植物風アイコン</legend>
+        <label><input type="radio" name="plantIcon" value="HOYA"><span><i data-plant-icon="HOYA"></i><small>サクララン風</small></span></label>
+        <label><input type="radio" name="plantIcon" value="EVERFRESH"><span><i data-plant-icon="EVERFRESH"></i><small>エバーフレッシュ風</small></span></label>
+        <label><input type="radio" name="plantIcon" value="TABLE_PALM"><span><i data-plant-icon="TABLE_PALM"></i><small>テーブルヤシ風</small></span></label>
+        <label><input type="radio" name="plantIcon" value="SANSEVIERIA"><span><i data-plant-icon="SANSEVIERIA"></i><small>サンスベリア風</small></span></label>
       </fieldset>
+
+      <label class="threshold-field forecast-days-field">乾燥にかかる日数
+        <span><output id="forecastDaysOutput">14</output>日</span>
+        <input id="forecastDaysInput" name="dryingDays" type="range" min="5" max="30" step="1" value="14">
+        <small>100%から水やりラインまでの日数</small>
+      </label>
 
       <label class="threshold-field">水やりライン
         <span><output id="thresholdOutput">20</output>% 以下</span>
         <input id="thresholdInput" name="threshold" type="range" min="5" max="50" step="1" value="20">
       </label>
-      <p class="setting-hint">モンステラの目安として、ハンギング鉢・20%に設定しています。</p>
+      <p class="setting-hint">モンステラの目安として、14日・20%に設定しています。</p>
       <p id="settingsError" class="form-error"></p>
       <button class="primary-button full" type="submit">設定を保存して予測を更新</button>
     </form>
